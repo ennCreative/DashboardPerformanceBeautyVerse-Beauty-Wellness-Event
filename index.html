@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Performance EDC Pameran · BeautyVerse</title>
+<meta name="description" content="Dashboard Performance EDC Pameran BeautyVerse – Beauty & Wellness Event">
+<meta name="theme-color" content="#e0457b">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <img class="logo" src="assets/logo.png" alt="BeautiVerse">
+      <h1 id="title">Dashboard Performance EDC Pameran</h1>
+      <p class="event" id="event">BeautyVerse – Beauty &amp; Wellness Event</p>
+    </div>
+    <div class="update" aria-live="polite">
+      <div class="lbl"><span class="dot" id="dot"></span><span id="updLbl">Terakhir diperbarui</span></div>
+      <div class="when num" id="when"><span class="skeleton">Memuat data…</span></div>
+      <div class="ago"><span id="ago"></span>
+        <button class="btn-ghost" id="refresh" type="button" title="Muat ulang data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="banner"></div>
+
+  <div class="filters" role="toolbar" aria-label="Filter">
+    <div class="fgroup"><span class="ttl">Merchant:</span>
+      <label class="select" id="merchWrap"><select id="merchSel" aria-label="Pilih merchant"></select></label>
+    </div>
+    <div class="fgroup"><span class="ttl">Hari:</span><div id="days" style="display:contents"></div></div>
+    <div class="fgroup fmetric"><span class="ttl">Ukuran:</span>
+    <div class="seg" id="metricSeg">
+      <button type="button" data-m="sv" aria-pressed="true">Sales Volume</button>
+      <button type="button" data-m="trx" aria-pressed="false">Transaksi</button>
+      <button type="button" data-m="mdf" aria-pressed="false">MDF</button>
+    </div></div>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="card-h"><div><h2>Ranking Merchant</h2><div class="sub" id="merchSub"></div></div></div>
+    <div class="hbars" id="merchBars"></div>
+    <div id="merchMore"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-h"><div><h2>Komposisi per Jenis Pembayaran</h2><div class="sub" id="compSub"></div></div></div>
+      <div class="stack" id="compBar"></div>
+      <div class="legend" id="compLeg"></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><div><h2>On Us vs Off Us</h2><div class="sub" id="usSub"></div></div></div>
+      <div class="stack" id="usBar"></div>
+      <div class="legend" id="usLeg"></div>
+      <div class="note" id="usNote"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><div><h2>Performa per Jenis Transaksi</h2><div class="sub" id="barsSub"></div></div></div>
+    <div class="hbars" id="bars"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><div><h2>Tren Harian</h2><div class="sub" id="trendSub"></div></div></div>
+    <div id="trendBox"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><div><h2>Detail Data EDC</h2><div class="sub">Format sesuai laporan Excel · geser ke samping untuk melihat semua kolom</div></div></div>
+    <div class="tbl-wrap"><table class="x num" id="tbl"></table></div>
+  </section>
+
+  <footer>
+    <img src="assets/logo.png" alt="" aria-hidden="true"><br>
+    <span id="footTxt"></span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  const C = window.APP_CONFIG || {};
+  const E = window.EDC;
+  const $ = id => document.getElementById(id);
+  const MLABEL = { sv: "Sales Volume", trx: "Transaksi", mdf: "MDF" };
+  const CACHE = "bv_edc_public_cache";
+
+  // Contoh data (dari file MURNI_X_BEAUTIVERS.xlsx) — hanya dipakai saat API_URL kosong
+  const DEMO = { ok: true, event: C.EVENT_NAME, lastUpdated: null, rows: [{
+    merchant: "MURNI", tanggal: "2026-12-18",
+    total_sv: 22678497, total_trx: 124, total_mdf: 228885,
+    kredit_onus_sv: 395950, kredit_onus_trx: 4, kredit_onus_mdf: 7127,
+    kredit_offus_sv: 7105050, kredit_offus_trx: 24, kredit_offus_mdf: 127894,
+    debit_onus_sv: 1788600, debit_onus_trx: 7, debit_onus_mdf: 2682,
+    debit_offus_sv: 4104322, debit_offus_trx: 29, debit_offus_mdf: 41048,
+    label_privat_sv: 0, label_privat_trx: 0, label_privat_mdf: 0,
+    cicilan_sv: 0, cicilan_trx: 0, cicilan_mdf: 0,
+    prabayar_sv: 0, prabayar_trx: 0, prabayar_mdf: 0,
+    qr_sv: 9284575, qr_trx: 60, qr_mdf: 50134
+  }]};
+
+  const S = { data: null, day: "all", merchant: "all", metric: "sv", demo: false, err: null, showAllMerch: false };
+
+  if (C.TITLE) { $("title").textContent = C.TITLE; }
+  if (C.EVENT_NAME) { $("event").textContent = C.EVENT_NAME; }
+  $("footTxt").textContent = (C.TITLE || "") + " · " + (C.EVENT_NAME || "");
+
+  /* ---------------- Data ---------------- */
+  async function load() {
+    if (!C.API_URL) { S.demo = true; S.data = DEMO; render(); return; }
+    $("refresh").classList.add("spin");
+    try {
+      const url = C.API_URL + (C.API_URL.includes("?") ? "&" : "?") + "action=data&_=" + Date.now();
+      const res = await fetch(url, { cache: "no-store" });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || "Gagal memuat data");
+      S.data = j; S.err = null;
+      try { localStorage.setItem(CACHE, JSON.stringify(j)); } catch (e) {}
+    } catch (e) {
+      S.err = "Tidak dapat terhubung ke server data" + (S.data ? " — menampilkan data terakhir yang tersimpan." : ".");
+      if (!S.data) { try { S.data = JSON.parse(localStorage.getItem(CACHE)); } catch (x) {} }
+    }
+    $("refresh").classList.remove("spin");
+    render();
+  }
+
+  function fmt(m, v, long) {
+    if (m === "trx") return E.num(v) + " trx";
+    return long ? E.rp(v) : E.rpShort(v);
+  }
+  function tipRows(o) {
+    const avg = o.trx ? o.sv / o.trx : 0;
+    return '<div class="r"><span>Sales Volume</span><span>' + E.rp(o.sv) + '</span></div>' +
+           '<div class="r"><span>Transaksi</span><span>' + E.num(o.trx) + '</span></div>' +
+           '<div class="r"><span>MDF</span><span>' + E.rp(o.mdf) + '</span></div>' +
+           '<div class="r"><span>Rata-rata/trx</span><span>' + E.rp(avg) + '</span></div>';
+  }
+  const pick = (agg, keys) => ({
+    sv: keys.reduce((s, k) => s + (agg[k + "_sv"] || 0), 0),
+    trx: keys.reduce((s, k) => s + (agg[k + "_trx"] || 0), 0),
+    mdf: keys.reduce((s, k) => s + (agg[k + "_mdf"] || 0), 0)
+  });
+
+  /* ---------------- Render ---------------- */
+  function render() {
+    const d = S.data;
+    // update pill
+    if (S.demo) {
+      $("updLbl").textContent = "Mode Demo";
+      $("when").textContent = "Belum terhubung ke database";
+      $("ago").textContent = "contoh data dari file Excel";
+      $("dot").classList.add("off");
+    } else if (d) {
+      $("updLbl").textContent = "Terakhir diperbarui";
+      $("when").textContent = E.stamp(d.lastUpdated, C);
+      $("ago").textContent = d.lastUpdated ? E.ago(d.lastUpdated) : "";
+      $("dot").classList.toggle("off", !!S.err);
+    } else {
+      $("when").textContent = "—";
+    }
+    $("banner").innerHTML = S.demo
+      ? '<div class="banner">Mode Demo: isi <b>API_URL</b> di <code>config.js</code> dengan URL Web App Google Apps Script agar dashboard menampilkan data terbaru dari Admin.</div>'
+      : S.err ? '<div class="banner err">' + E.esc(S.err) + '</div>' : "";
+
+    const rows = (d && d.rows) || [];
+    const merchants = [...new Set(rows.map(r => r.merchant))].sort((x, y) => x.localeCompare(y));
+    const dates = [...new Set(rows.map(r => r.tanggal))].sort();
+    if (S.merchant !== "all" && !merchants.includes(S.merchant)) S.merchant = "all";
+    if (S.day !== "all" && !dates.includes(S.day)) S.day = "all";
+
+    // filter merchant
+    $("merchSel").innerHTML = '<option value="all">Semua Merchant (' + merchants.length + ')</option>' +
+      merchants.map(m => '<option value="' + E.esc(m) + '"' + (m === S.merchant ? " selected" : "") + '>' + E.esc(m) + '</option>').join("");
+    $("merchSel").value = S.merchant;
+    $("merchWrap").classList.toggle("active", S.merchant !== "all");
+
+    // chips hari (nomor hari dihitung dari seluruh tanggal pameran)
+    $("days").innerHTML = ['<button type="button" class="chip" data-day="all" aria-pressed="' + (S.day === "all") + '">Semua Hari</button>']
+      .concat(dates.map((t, i) => '<button type="button" class="chip" data-day="' + t + '" aria-pressed="' + (S.day === t) + '">Hari ' + (i + 1) + ' · ' + E.dateShort(t) + '</button>'))
+      .join("");
+    document.querySelectorAll("#metricSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.metric));
+
+    if (!rows.length) {
+      $("kpis").innerHTML = '<div class="kpi" style="grid-column:1/-1"><div class="empty">Belum ada data. Data akan tampil setelah Admin mengunggah file Excel.</div></div>';
+      ["merchBars", "merchMore", "compBar", "compLeg", "usBar", "usLeg", "usNote", "bars", "trendBox", "tbl"].forEach(id => $(id).innerHTML = "");
+      return;
+    }
+
+    const byMerch = S.merchant === "all" ? rows : rows.filter(r => r.merchant === S.merchant);
+    const byDay = S.day === "all" ? rows : rows.filter(r => r.tanggal === S.day);
+    const sel = byMerch.filter(r => S.day === "all" || r.tanggal === S.day);
+    const agg = E.sumRows(sel);
+    const dayTxt = S.day === "all"
+      ? (dates.length > 1 ? "Akumulasi " + dates.length + " hari pameran" : E.dateLong(dates[0]))
+      : E.dateLong(S.day);
+    const scope = (S.merchant === "all" ? "" : S.merchant + " · ") + dayTxt;
+
+    renderKpis(agg, sel, scope);
+    renderMerchants(byDay, dayTxt);
+    renderComp(agg, scope);
+    renderUs(agg, scope);
+    renderBars(agg, scope);
+    renderTrend(byMerch, dates);
+    renderTable(sel);
+  }
+
+  const IC = {
+    store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.6 4h14.8L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12.5V20h14v-7.5M10 20v-4.5h4V20"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.4"/></svg>',
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2s1.2 1.6 2.8 2 2.8.8 2.8 2-1.2 2-2.8 2c-1.2 0-2.2-.4-2.8-1.2M12 6.5V8m0 8v1.5"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>',
+    pct: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>'
+  };
+
+  function renderKpis(a, sel, scope) {
+    const avg = a.total_trx ? a.total_sv / a.total_trx : 0;
+    const mdr = a.total_sv ? a.total_mdf / a.total_sv : 0;
+    const nDays = new Set(sel.map(r => r.tanggal)).size;
+    const nMerch = new Set(sel.filter(r => r.total_trx > 0 || r.total_sv > 0).map(r => r.merchant)).size;
+    const perDay = nDays > 1 ? "≈ " + E.num(a.total_trx / nDays) + " trx per hari" : "jumlah transaksi";
+    $("kpis").innerHTML =
+      kpi("hero-kpi", IC.wallet, "Total Sales Volume", E.rp(a.total_sv), scope + (S.merchant === "all" ? " · " + E.num(nMerch) + " merchant bertransaksi" : "")) +
+      kpi("", IC.card, "Total Transaksi", E.num(a.total_trx), perDay) +
+      kpi("green", IC.coin, "Total MDF", E.rp(a.total_mdf), "Merchant Discount Fee") +
+      kpi("", IC.tag, "Rata-rata / Transaksi", E.rp(avg), "Sales Volume ÷ Transaksi") +
+      kpi("green", IC.pct, "MDR Efektif", E.pct(mdr, 2), "MDF ÷ Sales Volume");
+  }
+
+  function renderMerchants(rows, dayTxt) {
+    const m = S.metric;
+    const list = E.groupSum(rows, r => r.merchant).map(x => ({ name: x.key, o: { sv: x.total_sv, trx: x.total_trx, mdf: x.total_mdf } }));
+    list.sort((x, y) => y.o[m] - x.o[m] || x.name.localeCompare(y.name));
+    const tot = list.reduce((s, x) => s + x.o[m], 0);
+    const max = Math.max(1, ...list.map(x => x.o[m]));
+    const LIMIT = 10;
+    const shown = S.showAllMerch ? list : list.slice(0, LIMIT);
+    $("merchSub").textContent = MLABEL[m] + " · " + dayTxt + " · klik nama untuk memfilter";
+    $("merchBars").innerHTML = shown.map((x, i) => {
+      const v = x.o[m], on = S.merchant === x.name;
+      return '<div class="hbar merch click' + (on ? ' sel' : '') + (v ? '' : ' muted') + '" data-merch="' + E.esc(x.name) + '" data-tip="' + E.esc('<b>' + E.esc(x.name) + '</b>' + tipRows(x.o)) + '">' +
+        '<div class="nm"><span class="rank' + (i < 3 && v ? ' top' : '') + '">' + (i + 1) + '</span>' + E.esc(x.name) + '</div>' +
+        '<div class="track"><div class="fill' + (v ? '' : ' zero') + '" style="width:' + (v / max * 100) + '%"></div></div>' +
+        '<div class="val num">' + (v ? fmt(m, v) : "—") + '<small>' + (tot && v ? E.pct(v / tot) : "") + '</small></div></div>';
+    }).join("") || '<div class="empty">Tidak ada data merchant untuk hari ini.</div>';
+    $("merchMore").innerHTML = list.length > LIMIT
+      ? '<button type="button" class="btn-ghost more" id="moreBtn">' + (S.showAllMerch ? "Tampilkan 10 teratas" : "Lihat semua " + list.length + " merchant") + '</button>' : "";
+  }
+
+  function kpi(cls, ic, k, v, s) {
+    return '<div class="kpi ' + cls + '"><div class="k"><span class="ic">' + ic + '</span>' + k + '</div><div class="v num" title="' + E.esc(v) + '">' + v + '</div><div class="s">' + E.esc(s) + '</div></div>';
+  }
+
+  function stackHTML(parts, m) {
+    const tot = parts.reduce((s, p) => s + p.o[m], 0);
+    const bar = tot ? parts.filter(p => p.o[m] > 0).map(p =>
+      '<span style="width:' + (p.o[m] / tot * 100) + '%;background:' + p.color + '" data-tip="' + E.esc('<b>' + p.name + ' · ' + E.pct(p.o[m] / tot) + '</b>' + tipRows(p.o)) + '"></span>').join("") : "";
+    const leg = parts.map(p =>
+      '<div class="row" data-tip="' + E.esc('<b>' + p.name + '</b>' + tipRows(p.o)) + '"><span class="sw" style="background:' + p.color + '"></span><span class="nm">' + p.name + (p.hint ? ' <small style="color:var(--ink-3)">' + p.hint + '</small>' : '') +
+      '</span><span class="val num">' + fmt(m, p.o[m]) + '</span><span class="pc num">' + (tot ? E.pct(p.o[m] / tot) : "–") + '</span></div>').join("");
+    return { bar, leg, tot };
+  }
+
+  function renderComp(a, scope) {
+    const m = S.metric;
+    const parts = [
+      { name: "Kartu Kredit", color: "var(--s-kredit)", o: pick(a, ["kredit_onus", "kredit_offus"]) },
+      { name: "Kartu Debit",  color: "var(--s-debit)",  o: pick(a, ["debit_onus", "debit_offus"]) },
+      { name: "QR",           color: "var(--s-qr)",     o: pick(a, ["qr"]) },
+      { name: "Lainnya",      color: "var(--s-lain)",   o: pick(a, ["label_privat", "cicilan", "prabayar"]), hint: "Label Privat, Cicilan, Prabayar" }
+    ];
+    const h = stackHTML(parts, m);
+    $("compSub").textContent = MLABEL[m] + " · " + scope;
+    $("compBar").innerHTML = h.bar;
+    $("compLeg").innerHTML = h.leg;
+  }
+
+  function renderUs(a, scope) {
+    const m = S.metric;
+    const on = pick(a, ["kredit_onus", "debit_onus"]);
+    const off = pick(a, ["kredit_offus", "debit_offus"]);
+    const parts = [
+      { name: "On Us",  color: "var(--s-kredit)", o: on,  hint: "kartu bank sendiri" },
+      { name: "Off Us", color: "var(--s-debit)",  o: off, hint: "kartu bank lain" }
+    ];
+    const h = stackHTML(parts, m);
+    $("usSub").textContent = MLABEL[m] + " · kartu Kredit & Debit Regular";
+    $("usBar").innerHTML = h.bar;
+    $("usLeg").innerHTML = h.leg;
+    const kOn = a.kredit_onus_sv + a.kredit_offus_sv ? a.kredit_onus_sv / (a.kredit_onus_sv + a.kredit_offus_sv) : 0;
+    const dOn = a.debit_onus_sv + a.debit_offus_sv ? a.debit_onus_sv / (a.debit_onus_sv + a.debit_offus_sv) : 0;
+    $("usNote").textContent = "Porsi On Us (Sales Volume): Kredit " + E.pct(kOn) + " · Debit " + E.pct(dOn) + ". QR, Cicilan, Prabayar & Label Privat tidak dihitung di sini.";
+  }
+
+  function renderBars(a, scope) {
+    const m = S.metric;
+    const items = E.CHANNELS.map(c => ({ c, o: pick(a, [c.key]) }));
+    const tot = items.reduce((s, x) => s + x.o[m], 0);
+    const max = Math.max(1, ...items.map(x => x.o[m]));
+    items.sort((x, y) => y.o[m] - x.o[m]);
+    $("barsSub").textContent = MLABEL[m] + " · " + scope + " · diurutkan dari terbesar";
+    $("bars").innerHTML = items.map(({ c, o }) => {
+      const v = o[m];
+      return '<div class="hbar' + (v ? '' : ' muted') + '" data-tip="' + E.esc('<b>' + c.label + '</b>' + tipRows(o)) + '">' +
+        '<div class="nm">' + c.label + '<small>' + (c.group === "Regular" ? "Regular" : "&nbsp;") + '</small></div>' +
+        '<div class="track"><div class="fill' + (v ? '' : ' zero') + '" style="width:' + (v / max * 100) + '%"></div></div>' +
+        '<div class="val num">' + (v ? fmt(m, v) : "—") + '<small>' + (tot && v ? E.pct(v / tot) : "") + '</small></div></div>';
+    }).join("");
+  }
+
+  function renderTrend(rows, dates) {
+    const m = S.metric, key = "total_" + m;
+    const by = {}; E.groupSum(rows, r => r.tanggal).forEach(x => { by[x.key] = x; });
+    const days = dates.map((t, i) => ({ t, i, r: by[t] || E.sumRows([]) }));
+    const max = Math.max(1, ...days.map(x => x.r[key] || 0));
+    $("trendSub").textContent = MLABEL[m] + " per hari" + (S.merchant === "all" ? " (semua merchant)" : " · " + S.merchant) + " · klik batang untuk memfilter hari";
+    const cols = days.map(({ t, i, r }) => {
+      const v = r[key] || 0;
+      const dim = S.day !== "all" && S.day !== t;
+      const o = { sv: r.total_sv, trx: r.total_trx, mdf: r.total_mdf };
+      return '<div class="col' + (dim ? ' dim' : '') + '" data-day="' + t + '" data-tip="' + E.esc('<b>Hari ' + (i + 1) + ' · ' + E.dateLong(t) + '</b>' + tipRows(o)) + '" style="cursor:pointer">' +
+        '<div class="lab num">' + (v ? fmt(m, v) : "—") + '</div><div class="b" style="height:' + Math.max(1, v / max * 100) + '%"></div></div>';
+    }).join("");
+    const xs = days.map(({ t, i }) => '<span>H' + (i + 1) + ' · ' + E.dateShort(t) + '</span>').join("");
+    $("trendBox").innerHTML = '<div class="trend">' + cols + '</div><div class="trend-x">' + xs + '</div>' +
+      (dates.length < 2 ? '<div class="note">Grafik tren akan terisi otomatis seiring bertambahnya hari pameran.</div>' : '');
+  }
+
+  function renderTable(rows) {
+    const groups = [{ key: "total", label: "Total", tot: true }].concat(E.CHANNELS);
+    let h = '<thead><tr class="g1"><th rowspan="3">Merchant</th><th rowspan="3" style="text-align:left">Tgl.</th><th class="tot" colspan="3" rowspan="2">Total</th><th colspan="15">Regular</th>' +
+      '<th colspan="3" rowspan="2">Cicilan</th><th colspan="3" rowspan="2">Prabayar</th><th colspan="3" rowspan="2">QR</th></tr>' +
+      '<tr class="g2">' + E.CHANNELS.filter(c => c.group === "Regular").map(c => '<th colspan="3">' + c.sub + '</th>').join("") + '</tr>' +
+      '<tr class="g3">' + groups.map(g => ['S/V', 'Trx.', 'MDF'].map(x => '<th' + (g.tot ? ' class="tot"' : '') + '>' + x + '</th>').join("")).join("") + '</tr></thead>';
+    const cell = (v, tot) => '<td class="' + (tot ? 'tot' : '') + (v ? '' : ' z') + '">' + E.num(v) + '</td>';
+    const nums = r => groups.map(g => E.METRICS.map(mm => cell(r[g.key + "_" + mm], g.tot)).join("")).join("");
+    const sorted = rows.slice().sort((a, b) => a.merchant.localeCompare(b.merchant) || a.tanggal.localeCompare(b.tanggal));
+    h += '<tbody>' + sorted.map(r => '<tr><td><b>' + E.esc(r.merchant) + '</b></td><td style="text-align:left">' + E.dateTable(r.tanggal) + '</td>' + nums(r) + '</tr>').join("") + '</tbody>';
+    h += '<tfoot><tr><td>Total</td><td></td>' + nums(E.sumRows(rows)) + '</tr></tfoot>';
+    $("tbl").innerHTML = h;
+  }
+
+  /* ---------------- Interaksi ---------------- */
+  document.addEventListener("click", e => {
+    const chip = e.target.closest("[data-day]");
+    if (chip) { S.day = (chip.dataset.day === S.day && chip.classList.contains("col")) ? "all" : chip.dataset.day; render(); return; }
+    const mb = e.target.closest("#metricSeg button");
+    if (mb) { S.metric = mb.dataset.m; render(); return; }
+    const mr = e.target.closest("[data-merch]");
+    if (mr) { S.merchant = S.merchant === mr.dataset.merch ? "all" : mr.dataset.merch; render(); return; }
+    if (e.target.closest("#moreBtn")) { S.showAllMerch = !S.showAllMerch; render(); }
+  });
+  $("merchSel").addEventListener("change", e => { S.merchant = e.target.value; render(); });
+  $("refresh").addEventListener("click", load);
+
+  // tooltip
+  const tip = $("tip");
+  let tipEl = null;
+  function showTip(el, x, y) {
+    tipEl = el; tip.innerHTML = el.getAttribute("data-tip"); tip.classList.add("on"); moveTip(x, y);
+  }
+  function moveTip(x, y) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + 14, top = y + 14;
+    if (left + w > innerWidth - 8) left = x - w - 14;
+    if (top + h > innerHeight - 8) top = y - h - 14;
+    tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
+  }
+  document.addEventListener("mousemove", e => {
+    const el = e.target.closest("[data-tip]");
+    if (!el) { if (tipEl) { tip.classList.remove("on"); tipEl = null; } return; }
+    if (el !== tipEl) showTip(el, e.clientX, e.clientY); else moveTip(e.clientX, e.clientY);
+  });
+  document.addEventListener("touchstart", e => {
+    const el = e.target.closest("[data-tip]");
+    if (el) { const t = e.touches[0]; showTip(el, t.clientX, t.clientY); } else { tip.classList.remove("on"); tipEl = null; }
+  }, { passive: true });
+  addEventListener("scroll", () => { tip.classList.remove("on"); tipEl = null; }, { passive: true });
+
+  // auto refresh & "x menit lalu"
+  if (C.API_URL) setInterval(() => { if (!document.hidden) load(); }, Math.max(15, C.AUTO_REFRESH_SECONDS || 60) * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && C.API_URL) load(); });
+  setInterval(() => { if (S.data && S.data.lastUpdated && !S.demo) $("ago").textContent = E.ago(S.data.lastUpdated); }, 30000);
+
+  load();
+})();
+</script>
+</body>
+</html>

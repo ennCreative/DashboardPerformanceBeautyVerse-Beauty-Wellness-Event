@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Dashboard EDC Pameran BeautyVerse</title>
+<meta name="theme-color" content="#e0457b">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .wrap { max-width: 1040px; }
+  .hero { grid-template-columns: 1fr auto; padding: 22px 28px; }
+  .hero .logo { width: min(300px, 100%); }
+  .hero h1 { font-size: 22px; margin-top: 12px; }
+  .badge { display: inline-block; background: var(--ink); color: #fff; border-radius: 999px; font: 700 11px var(--font-b); letter-spacing: .08em; padding: 4px 10px; text-transform: uppercase; vertical-align: middle; margin-left: 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 18px; font: 700 14px var(--font-b); cursor: pointer; background: var(--pink); color: #fff; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.sec { background: var(--line-2); color: var(--ink); }
+  .btn.danger { background: #fde8e8; color: #a12626; padding: 6px 12px; font-size: 12.5px; border-radius: 9px; }
+  .login { max-width: 420px; margin: 40px auto 0; }
+  .login label, .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .login input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: 500 15px var(--font-b); outline: none; }
+  .login input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+  .msg { font-size: 13.5px; margin-top: 12px; padding: 10px 14px; border-radius: 12px; display: none; }
+  .msg.on { display: block; }
+  .msg.ok { background: var(--green-soft); color: var(--green-deep); }
+  .msg.err { background: #fde8e8; color: #8a1f1f; }
+  .msg.warn { background: #fff4d6; color: #6b4b00; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .merch-field { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin: 18px 0 14px; max-width: 560px; }
+  .merch-field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .merch-field input { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; font: 700 16px var(--font-d); outline: none; }
+  .merch-field input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-soft); }
+  .merch-field .hint { font-size: 12px; color: var(--ink-3); margin-top: 5px; }
+  table.p tr.grp td { background: #fff7fa; font-weight: 700; border-top: 1px solid var(--line); }
+  table.p td.ind { padding-left: 26px; }
+  .stat { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+  .stat .k { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .stat .v { font-family: var(--font-d); font-weight: 600; font-size: 16px; margin-top: 4px; word-break: break-word; }
+  .drop { display: block; border: 2px dashed #f3b9cd; border-radius: 18px; padding: 34px 20px; text-align: center; background: #fff9fb; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { background: var(--pink-soft); border-color: var(--pink); }
+  .drop svg { width: 40px; height: 40px; color: var(--pink); }
+  .drop .t { font-family: var(--font-d); font-weight: 600; font-size: 17px; margin-top: 8px; }
+  .drop .d { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+  table.p { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.p th, table.p td { padding: 9px 10px; border-bottom: 1px solid var(--line-2); text-align: right; white-space: nowrap; }
+  table.p th { font-size: 12px; color: var(--ink-2); font-weight: 700; background: #fdf2f6; }
+  table.p th:first-child, table.p td:first-child { text-align: left; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 700; }
+  .pill.new { background: var(--green-soft); color: var(--green-deep); }
+  .pill.upd { background: #fff4d6; color: #6b4b00; }
+  .pill.ok { background: var(--green-soft); color: var(--green-deep); }
+  .pill.bad { background: #fde8e8; color: #a12626; }
+  .modes { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+  .mode { flex: 1 1 260px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+  .mode b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .mode:has(input:checked) { border-color: var(--pink); background: #fff7fa; }
+  .mode input { accent-color: var(--pink); margin-top: 3px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  a.btn { text-decoration: none; }
+  @media (max-width: 720px) { .stats { grid-template-columns: 1fr 1fr; } .hero { grid-template-columns: 1fr; } .top-actions { justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <img class="logo" src="assets/logo.png" alt="BeautiVerse">
+      <h1>Dashboard Admin <span class="badge">Admin</span></h1>
+      <p class="event" id="event">BeautyVerse – Beauty &amp; Wellness Event</p>
+    </div>
+    <div class="top-actions">
+      <a class="btn sec" href="index.html" target="_blank" rel="noopener">Lihat Dashboard Publik ↗</a>
+      <button class="btn sec" id="logout" type="button" hidden>Keluar</button>
+    </div>
+  </header>
+
+  <!-- Belum dikonfigurasi -->
+  <section class="card" id="noApi" hidden>
+    <h2>API belum diatur</h2>
+    <p class="sub" style="font-size:14px;line-height:1.6">Isi <b>API_URL</b> di file <code>config.js</code> dengan URL Web App Google Apps Script (berakhiran <code>/exec</code>). Lihat langkah lengkapnya di <code>README.md</code>.</p>
+  </section>
+
+  <!-- Login -->
+  <section class="card login" id="loginCard" hidden>
+    <h2 style="margin-bottom:14px">Masuk Admin</h2>
+    <form id="loginForm" autocomplete="on">
+      <label for="pw">Password Admin</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="btn" type="submit" id="loginBtn">Masuk</button></div>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+  </section>
+
+  <!-- Panel -->
+  <div id="panel" hidden>
+    <section class="card">
+      <div class="card-h"><div><h2>Status Dashboard</h2><div class="sub">Informasi ini yang tampil di dashboard publik</div></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">Terakhir diperbarui</div><div class="v num" id="stUpd">—</div></div>
+        <div class="stat"><div class="k">File terakhir</div><div class="v" id="stFile">—</div></div>
+        <div class="stat"><div class="k">Jumlah merchant</div><div class="v num" id="stMerch">—</div></div>
+        <div class="stat"><div class="k">Hari pameran tersimpan</div><div class="v num" id="stDays">—</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Upload Data Excel</h2><div class="sub">1 file = 1 merchant · <b>nama file menjadi nama merchant</b> (mis. <code>MURNI_X_BEAUTIVERS.xlsx</code> → MURNI) · format kolom sama seperti laporan EDC</div></div></div>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <div class="t">Pilih atau tarik file Excel ke sini</div>
+        <div class="d">.xlsx / .xls / .csv — file dibaca di browser, lalu dikirim ke Google Sheet</div>
+      </label>
+      <div class="msg" id="parseMsg"></div>
+
+      <div id="preview" hidden>
+        <div class="merch-field">
+          <div>
+            <label for="merchIn">Nama Merchant</label>
+            <input id="merchIn" list="merchList" maxlength="80" autocomplete="off">
+            <datalist id="merchList"></datalist>
+            <div class="hint">Otomatis dari nama file <b id="pvFile"></b> — bisa diubah sebelum dipublikasikan.</div>
+          </div>
+        </div>
+        <h3 style="font-family:var(--font-d);font-weight:600;font-size:15px;margin:6px 0 10px">Pratinjau: <span id="pvName"></span></h3>
+        <div class="tbl-wrap"><table class="p num" id="pvTbl"></table></div>
+        <div class="modes">
+          <label class="mode"><input type="radio" name="mode" value="merge" checked><span><b>Gabungkan</b>Tanggal baru merchant ini ditambahkan, tanggal yang sudah ada diperbarui. (Disarankan)</span></label>
+          <label class="mode"><input type="radio" name="mode" value="replace"><span><b>Ganti data merchant ini</b>Semua data lama merchant ini dihapus dan diganti isi file. Merchant lain tidak berubah.</span></label>
+        </div>
+        <div class="actions">
+          <button class="btn" id="publish" type="button">Publikasikan ke Dashboard</button>
+          <button class="btn sec" id="cancel" type="button">Batal</button>
+        </div>
+        <div class="msg" id="pubMsg"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Data Tersimpan</h2><div class="sub">Data per merchant per tanggal di Google Sheet</div></div></div>
+      <div class="tbl-wrap"><table class="p num" id="dbTbl"></table></div>
+      <div class="msg" id="dbMsg"></div>
+    </section>
+  </div>
+
+  <footer><span id="footTxt"></span></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  const C = window.APP_CONFIG || {};
+  const E = window.EDC;
+  const $ = id => document.getElementById(id);
+  const PWKEY = "bv_edc_admin_pw";
+  let DB = null;        // data dari server
+  let PARSED = null;    // { fileName, rows }
+
+  if (C.EVENT_NAME) $("event").textContent = C.EVENT_NAME;
+  $("footTxt").textContent = (C.TITLE || "") + " · Halaman Admin";
+
+  function msg(id, type, html) { const el = $(id); el.className = "msg on " + type; el.innerHTML = html; }
+  function clearMsg(id) { $(id).className = "msg"; $(id).innerHTML = ""; }
+
+  async function api(body) {
+    const res = await fetch(C.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // hindari preflight CORS
+      body: JSON.stringify(Object.assign({ password: sessionStorage.getItem(PWKEY) || "" }, body))
+    });
+    return res.json();
+  }
+
+  /* ---------------- Login ---------------- */
+  function showLogin() { $("loginCard").hidden = false; $("panel").hidden = true; $("logout").hidden = true; }
+  function showPanel() { $("loginCard").hidden = true; $("panel").hidden = false; $("logout").hidden = false; }
+
+  async function tryLogin(pw, silent) {
+    sessionStorage.setItem(PWKEY, pw);
+    $("loginBtn").disabled = true;
+    try {
+      const j = await api({ action: "login" });
+      if (!j.ok) throw new Error(j.error || "Gagal masuk");
+      DB = j.data; showPanel(); renderDb();
+    } catch (e) {
+      sessionStorage.removeItem(PWKEY);
+      showLogin();
+      if (!silent) msg("loginMsg", "err", E.esc(e.message === "Failed to fetch" ? "Tidak dapat terhubung ke Google Apps Script. Cek API_URL & akses Web App." : e.message));
+    }
+    $("loginBtn").disabled = false;
+  }
+
+  $("loginForm").addEventListener("submit", e => { e.preventDefault(); clearMsg("loginMsg"); tryLogin($("pw").value, false); });
+  $("logout").addEventListener("click", () => { sessionStorage.removeItem(PWKEY); $("pw").value = ""; showLogin(); });
+
+  /* ---------------- Render data tersimpan ---------------- */
+  function renderDb() {
+    const rows = (DB && DB.rows) || [];
+    const merchants = [...new Set(rows.map(r => r.merchant))].sort((x, y) => x.localeCompare(y));
+    $("stUpd").textContent = DB && DB.lastUpdated ? E.stamp(DB.lastUpdated, C) : "Belum pernah";
+    $("stFile").textContent = (DB && DB.lastFile) ? DB.lastFile + (DB.lastMerchant ? " (" + DB.lastMerchant + ")" : "") : "—";
+    $("stMerch").textContent = merchants.length + " merchant";
+    $("stDays").textContent = new Set(rows.map(r => r.tanggal)).size + " hari";
+    $("merchList").innerHTML = merchants.map(m => '<option value="' + E.esc(m) + '">').join("");
+    if (!rows.length) { $("dbTbl").innerHTML = '<tr><td class="empty" style="text-align:center">Belum ada data.</td></tr>'; return; }
+    const t = E.sumRows(rows);
+    let body = "";
+    merchants.forEach(m => {
+      const rs = rows.filter(r => r.merchant === m), g = E.sumRows(rs);
+      body += '<tr class="grp"><td>' + E.esc(m) + ' <span style="font-weight:500;color:var(--ink-3)">· ' + rs.length + ' hari</span></td><td>' + E.rp(g.total_sv) + '</td><td>' + E.num(g.total_trx) + '</td><td>' + E.rp(g.total_mdf) +
+        '</td><td><button class="btn danger" type="button" data-del-m="' + E.esc(m) + '">Hapus merchant</button></td></tr>';
+      body += rs.map(r => '<tr><td class="ind">' + E.dateLong(r.tanggal) + '</td><td>' + E.rp(r.total_sv) + '</td><td>' + E.num(r.total_trx) + '</td><td>' + E.rp(r.total_mdf) +
+        '</td><td><button class="btn danger" type="button" data-del-m="' + E.esc(m) + '" data-del-t="' + r.tanggal + '">Hapus</button></td></tr>').join("");
+    });
+    $("dbTbl").innerHTML = '<thead><tr><th>Merchant / Tanggal</th><th>Sales Volume</th><th>Trx</th><th>MDF</th><th></th></tr></thead><tbody>' + body +
+      '</tbody><tfoot><tr><td><b>Total Semua Merchant</b></td><td><b>' + E.rp(t.total_sv) + '</b></td><td><b>' + E.num(t.total_trx) + '</b></td><td><b>' + E.rp(t.total_mdf) + '</b></td><td></td></tr></tfoot>';
+  }
+
+  $("dbTbl").addEventListener("click", async e => {
+    const b = e.target.closest("[data-del-m]"); if (!b) return;
+    const m = b.dataset.delM, t = b.dataset.delT || "";
+    const what = t ? "data " + m + " tanggal " + E.dateLong(t) : "SEMUA data merchant " + m;
+    if (!confirm("Hapus " + what + " dari dashboard?\nTindakan ini tidak bisa dibatalkan (kecuali upload ulang).")) return;
+    b.disabled = true;
+    try {
+      const j = await api({ action: "deleteRow", merchant: m, tanggal: t });
+      if (!j.ok) throw new Error(j.error);
+      DB = j.data; renderDb(); if (PARSED) renderPreview();
+      msg("dbMsg", "ok", E.esc(what.charAt(0).toUpperCase() + what.slice(1)) + " dihapus.");
+    } catch (err) { msg("dbMsg", "err", E.esc(err.message)); b.disabled = false; }
+  });
+
+  /* ---------------- Parser Excel ---------------- */
+  const norm = s => String(s == null ? "" : s).toLowerCase().replace(/[^a-z]/g, "");
+  const SUBMAP = { kreditonus: "kredit_onus", kreditoffus: "kredit_offus", debitonus: "debit_onus", debitoffus: "debit_offus", labelprivat: "label_privat" };
+  const GROUPMAP = { total: "total", cicilan: "cicilan", prabayar: "prabayar", qr: "qr", qris: "qr" };
+  const METMAP = { sv: "sv", trx: "trx", mdf: "mdf" };
+
+  function toNum(v) {
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    if (v == null || v === "") return 0;
+    const n = Number(String(v).replace(/[^\d-]/g, ""));
+    return isFinite(n) ? n : 0;
+  }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function toISODate(v) {
+    if (v instanceof Date && !isNaN(v)) { // +12 jam: hindari selisih zona waktu SheetJS
+      const d = new Date(v.getTime() + 12 * 3600000);
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+    if (typeof v === "number" && v > 20000 && v < 80000) { // serial date Excel
+      const d = new Date(Math.round((v - 25569) * 86400000));
+      return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+    }
+    const s = String(v == null ? "" : v).trim();
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) return m[1] + "-" + pad(m[2]) + "-" + pad(m[3]);
+    m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+    if (m) return m[3] + "-" + pad(m[2]) + "-" + pad(m[1]);
+    return null;
+  }
+
+  function parseSheet(aoa) {
+    // cari baris metrik (S/V, Trx., MDF)
+    let mi = -1;
+    for (let i = 0; i < Math.min(aoa.length, 20); i++) {
+      const cnt = (aoa[i] || []).filter(c => norm(c) === "sv").length;
+      if (cnt >= 3) { mi = i; break; }
+    }
+    if (mi < 1) throw new Error("Baris judul kolom (S/V, Trx., MDF) tidak ditemukan.");
+    const gRow = aoa[mi - 2] || [], sRow = aoa[mi - 1] || [], mRow = aoa[mi];
+    const width = Math.max(gRow.length, sRow.length, mRow.length);
+    const colMap = {}; // field -> index
+    let g = "", s = "";
+    for (let c = 1; c < width; c++) {
+      if (norm(gRow[c])) { g = norm(gRow[c]); s = ""; }
+      if (norm(sRow[c])) s = norm(sRow[c]);
+      const met = METMAP[norm(mRow[c])];
+      if (!met) continue;
+      const key = SUBMAP[s] || GROUPMAP[g];
+      if (key) colMap[key + "_" + met] = c;
+    }
+    const missing = E.FIELDS.filter(f => colMap[f] == null);
+    if (missing.length === E.FIELDS.length) throw new Error("Kolom tidak dikenali. Pastikan format sama dengan laporan EDC.");
+
+    const rows = [];
+    for (let i = mi + 1; i < aoa.length; i++) {
+      const r = aoa[i] || [];
+      if (/^total/i.test(String(r[0] || "").trim())) continue;
+      const t = toISODate(r[0]);
+      if (!t) continue;
+      const o = { tanggal: t };
+      E.FIELDS.forEach(f => { o[f] = colMap[f] == null ? 0 : toNum(r[colMap[f]]); });
+      rows.push(o);
+    }
+    if (!rows.length) throw new Error("Tidak ada baris tanggal yang terbaca di bawah judul kolom.");
+    // gabungkan tanggal ganda di dalam file
+    const map = {};
+    rows.forEach(r => { map[r.tanggal] = map[r.tanggal] ? Object.assign(E.sumRows([map[r.tanggal], r]), { tanggal: r.tanggal }) : r; });
+    return { rows: Object.keys(map).sort().map(k => map[k]), missing };
+  }
+
+  async function handleFile(f) {
+    clearMsg("parseMsg"); clearMsg("pubMsg");
+    if (!f) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array", cellDates: true });
+      let result = null, lastErr = null;
+      for (const name of wb.SheetNames) {
+        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+        try { result = parseSheet(aoa); break; } catch (e) { lastErr = e; }
+      }
+      if (!result) throw lastErr || new Error("File kosong");
+      PARSED = { fileName: f.name, rows: result.rows };
+      $("merchIn").value = E.merchantFromFile(f.name);
+      $("pvFile").textContent = f.name;
+      renderPreview();
+      if (result.missing.length) msg("parseMsg", "warn", "Beberapa kolom tidak ditemukan dan dianggap 0: " + E.esc(result.missing.join(", ")));
+    } catch (e) {
+      PARSED = null; $("preview").hidden = true;
+      msg("parseMsg", "err", "Gagal membaca file: " + E.esc(e.message));
+    }
+    $("file").value = "";
+  }
+
+  function renderPreview() {
+    const mk = $("merchIn").value.replace(/\s+/g, " ").trim().toUpperCase();
+    const have = new Set(((DB && DB.rows) || []).filter(r => r.merchant.toUpperCase() === mk).map(r => r.tanggal));
+    $("pvName").textContent = ($("merchIn").value.trim() || "(nama merchant kosong)") + " · " + PARSED.rows.length + " tanggal";
+    $("pvTbl").innerHTML = '<thead><tr><th>Tanggal</th><th>Status</th><th>Sales Volume</th><th>Trx</th><th>MDF</th><th>Kredit</th><th>Debit</th><th>QR</th><th>Cek Total</th></tr></thead><tbody>' +
+      PARSED.rows.map(r => {
+        const parts = E.CHANNELS.reduce((s, c) => s + r[c.key + "_sv"], 0);
+        const okSum = Math.abs(parts - r.total_sv) < 1;
+        return '<tr><td>' + E.dateLong(r.tanggal) + '</td><td>' + (have.has(r.tanggal) ? '<span class="pill upd">Perbarui</span>' : '<span class="pill new">Baru</span>') +
+          '</td><td>' + E.rp(r.total_sv) + '</td><td>' + E.num(r.total_trx) + '</td><td>' + E.rp(r.total_mdf) +
+          '</td><td>' + E.rp(r.kredit_onus_sv + r.kredit_offus_sv) + '</td><td>' + E.rp(r.debit_onus_sv + r.debit_offus_sv) + '</td><td>' + E.rp(r.qr_sv) +
+          '</td><td>' + (okSum ? '<span class="pill ok">✓ Sesuai</span>' : '<span class="pill bad" title="Jumlah rincian: ' + E.rp(parts) + '">⚠ Selisih ' + E.rp(r.total_sv - parts) + '</span>') + '</td></tr>';
+      }).join("") + '</tbody>';
+    $("preview").hidden = false;
+  }
+
+  const drop = $("drop");
+  $("file").addEventListener("change", e => handleFile(e.target.files[0]));
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => handleFile(e.dataTransfer.files[0]));
+  $("merchIn").addEventListener("input", () => { if (PARSED) renderPreview(); });
+  $("cancel").addEventListener("click", () => { PARSED = null; $("preview").hidden = true; clearMsg("parseMsg"); clearMsg("pubMsg"); });
+
+  $("publish").addEventListener("click", async () => {
+    if (!PARSED) return;
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const merchant = $("merchIn").value.replace(/\s+/g, " ").trim();
+    if (!merchant) { msg("pubMsg", "err", "Nama merchant wajib diisi."); $("merchIn").focus(); return; }
+    if (mode === "replace" && !confirm("Semua data lama merchant " + merchant + " akan dihapus dan diganti isi file ini. Lanjutkan?")) return;
+    $("publish").disabled = true; $("publish").textContent = "Mengirim…";
+    try {
+      const j = await api({ action: "upload", mode, merchant, fileName: PARSED.fileName, rows: PARSED.rows });
+      if (!j.ok) throw new Error(j.error);
+      DB = j.data; renderDb();
+      msg("pubMsg", "ok", "Berhasil! Data <b>" + E.esc(merchant) + "</b> dipublikasikan · " + E.esc(E.stamp(j.lastUpdated, C)));
+      PARSED = null;
+      setTimeout(() => { $("preview").hidden = true; }, 2500);
+    } catch (e) {
+      msg("pubMsg", "err", "Gagal mengirim: " + E.esc(e.message));
+    }
+    $("publish").disabled = false; $("publish").textContent = "Publikasikan ke Dashboard";
+  });
+
+  /* ---------------- Start ---------------- */
+  if (!C.API_URL) { $("noApi").hidden = false; return; }
+  const saved = sessionStorage.getItem(PWKEY);
+  if (saved) tryLogin(saved, true); else showLogin();
+})();
+</script>
+</body>
+</html>

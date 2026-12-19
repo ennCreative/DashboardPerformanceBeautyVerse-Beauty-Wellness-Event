@@ -4,7 +4,7 @@
 window.APP_CONFIG = {
   // Tempel URL Web App Google Apps Script (berakhiran /exec).
   // Kosongkan ("") untuk melihat dashboard dalam Mode Demo.
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbwjuWb3-shx-HT_pQiVUo1MZAYZPXciqy7znl4W2AgJNN9BcklQNnwvuWPsTKMXiWE/exec",
 
   TITLE: "Dashboard Performance EDC Pameran",
   EVENT_NAME: "BeautyVerse – Beauty & Wellness Event",
